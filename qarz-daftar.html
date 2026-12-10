@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qarz daftar</title>
+<style>
+:root{--bg:#eef3f8;--line:#cddbea;--paper:#fbfdff;--ink:#17263d;--muted:#5d6f88;--accent:#1d4ed8;--accent-ink:#fff;--owed:#0f7b4a;--owe:#c2331f;--margin:#e8a5a0;--card-border:#c3d2e4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1624;--line:#1c2b42;--paper:#142033;--ink:#e6edf7;--muted:#92a3bd;--accent:#6c97ff;--accent-ink:#0b1220;--owed:#4cc38a;--owe:#ff8a78;--margin:#6b3a3a;--card-border:#26385a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1624;--line:#1c2b42;--paper:#142033;--ink:#e6edf7;--muted:#92a3bd;--accent:#6c97ff;--accent-ink:#0b1220;--owed:#4cc38a;--owe:#ff8a78;--margin:#6b3a3a;--card-border:#26385a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:620px;margin:0 auto;padding:20px 16px 80px}
+h1{font:700 34px/1.1 Georgia,"Times New Roman",serif;margin:8px 0 2px;letter-spacing:-.5px}
+.sub{color:var(--muted);margin:0 0 18px}
+.sheet{background:var(--paper);border:1.5px solid var(--card-border);border-radius:6px;position:relative;padding:16px 16px 16px 30px}
+.sheet::before{content:"";position:absolute;left:18px;top:0;bottom:0;border-left:2px solid var(--margin)}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.totals .sheet{padding:12px 14px 12px 30px}
+.lbl{font-size:13px;color:var(--muted)}
+.big{font:700 24px/1.2 Georgia,serif}
+.pos{color:var(--owed)}.neg{color:var(--owe)}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--card-border);border-radius:6px;padding:10px 12px;width:100%}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+button,.btn{font:inherit;font-weight:600;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:10px 14px;text-decoration:none;display:inline-block;text-align:center}
+button.ghost,.btn.ghost{background:transparent;color:var(--accent)}
+button.danger{background:transparent;border-color:var(--owe);color:var(--owe)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed var(--card-border);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:inherit;border-radius:0;font-weight:400}
+.row:last-child{border-bottom:0}
+.row b{font-weight:700}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;background:transparent;color:var(--ink);border-color:var(--card-border);font-weight:500;padding:8px}
+.tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.empty{color:var(--muted);padding:18px 0;text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hist{margin-top:14px}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--card-border);font-size:15px}
+.hist small{color:var(--muted);display:block}
+.back{background:none;border:0;color:var(--accent);padding:0;margin-bottom:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));border-radius:999px;padding:14px 20px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hidden{display:none}
+@media (prefers-reduced-motion:no-preference){.sheet{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+var KEY="qarz-daftar-v1", S={people:[],view:"list",id:null,tab:"all",q:"",confirmDel:false,toast:""};
+function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(d&&Array.isArray(d.people))S.people=d.people}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({people:S.people}))}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function fmt(n){return Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")+" soʻm"}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function bal(p){return p.tx.reduce(function(a,t){return a+t.amt},0)}
+function today(){return new Date().toISOString().slice(0,10)}
+function toast(m){S.toast=m;render();setTimeout(function(){S.toast="";render()},2200)}
+function get(id){return S.people.find(function(p){return p.id===id})}
+
+function renderList(){
+  var owed=0,owe=0;
+  S.people.forEach(function(p){var b=bal(p);if(b>0)owed+=b;else owe+=-b});
+  var list=S.people.filter(function(p){
+    var b=bal(p);
+    if(S.tab==="owed"&&!(b>0))return false;
+    if(S.tab==="owe"&&!(b<0))return false;
+    return p.name.toLowerCase().indexOf(S.q.toLowerCase())>-1;
+  }).sort(function(a,b){return Math.abs(bal(b))-Math.abs(bal(a))});
+  var h='<h1>Qarz daftar</h1><p class="sub">Kim sizga, siz kimga qancha qarz ekanini yozib boring.</p>';
+  h+='<div class="totals"><div class="sheet"><div class="lbl">Menga qarz</div><div class="big pos">'+fmt(owed)+'</div></div><div class="sheet"><div class="lbl">Men qarzman</div><div class="big neg">'+fmt(owe)+'</div></div></div>';
+  h+='<div class="tabs"><button class="tab" data-tab="all" aria-pressed="'+(S.tab==="all")+'">Hammasi</button><button class="tab" data-tab="owed" aria-pressed="'+(S.tab==="owed")+'">Menga qarz</button><button class="tab" data-tab="owe" aria-pressed="'+(S.tab==="owe")+'">Men qarzman</button></div>';
+  h+='<div class="bar"><input id="q" type="search" placeholder="Ism boʻyicha qidirish" aria-label="Qidirish" value="'+esc(S.q)+'"></div>';
+  h+='<div class="sheet">';
+  if(!list.length)h+='<div class="empty">'+(S.people.length?"Hech narsa topilmadi.":"Daftar boʻsh. “Yangi qarz” tugmasini bosib birinchi yozuvni qoʻshing.")+'</div>';
+  list.forEach(function(p){
+    var b=bal(p);
+    h+='<button class="row" data-open="'+p.id+'"><span><b>'+esc(p.name)+'</b>'+(p.phone?'<br><span class="lbl">'+esc(p.phone)+'</span>':'')+'</span><span class="'+(b>0?"pos":b<0?"neg":"lbl")+'"><b>'+(b===0?"Hisob teng":fmt(b))+'</b><br><span class="lbl">'+(b>0?"menga qarz":b<0?"men qarzman":"")+'</span></span></button>';
+  });
+  h+='</div><button class="fab" id="add">+ Yangi qarz</button>';
+  return h;
+}
+
+function renderAdd(){
+  return '<button class="back" id="back">← Orqaga</button><h1>Yangi qarz</h1><div class="sheet">'+
+  '<label for="n">Ism</label><input id="n" placeholder="Masalan, Akmal aka" autocomplete="off">'+
+  '<label for="ph">Telefon (ixtiyoriy)</label><input id="ph" type="tel" placeholder="+998 90 123 45 67">'+
+  '<label for="dir">Kim kimga qarz?</label><select id="dir"><option value="1">U menga qarz</option><option value="-1">Men unga qarzman</option></select>'+
+  '<div class="grid2"><div><label for="a">Summa (soʻm)</label><input id="a" type="number" inputmode="numeric" min="0" placeholder="500000"></div><div><label for="d">Sana</label><input id="d" type="date" value="'+today()+'"></div></div>'+
+  '<label for="nt">Izoh (ixtiyoriy)</label><input id="nt" placeholder="Nima uchun?">'+
+  '<div class="actions"><button id="saveNew">Saqlash</button></div><div class="lbl" id="err" style="color:var(--owe);margin-top:8px"></div></div>';
+}
+
+function renderDetail(){
+  var p=get(S.id);if(!p){S.view="list";return renderList()}
+  var b=bal(p);
+  var h='<button class="back" id="back">← Orqaga</button><h1>'+esc(p.name)+'</h1>';
+  h+='<p class="sub">'+(p.phone?esc(p.phone):"Telefon kiritilmagan")+'</p>';
+  h+='<div class="sheet"><div class="lbl">'+(b>0?"U sizga qarz":b<0?"Siz unga qarzsiz":"Hisob teng")+'</div><div class="big '+(b>0?"pos":b<0?"neg":"")+'">'+fmt(b)+'</div>';
+  h+='<div class="actions">';
+  if(b>0){
+    var msg="Assalomu alaykum, "+p.name+"! "+fmt(b)+" qarzingiz haqida eslatib oʻtmoqchi edim. Qulay vaqtda qaytarib bersangiz, rahmat.";
+    h+='<a class="btn" target="_blank" rel="noopener" href="https://t.me/share/url?url=%20&text='+encodeURIComponent(msg)+'">Telegramda eslatish</a>';
+    if(p.phone)h+='<a class="btn ghost" href="sms:'+esc(p.phone.replace(/[^+\d]/g,""))+'?body='+encodeURIComponent(msg)+'">SMS</a>';
+  }
+  if(p.phone)h+='<a class="btn ghost" href="tel:'+esc(p.phone.replace(/[^+\d]/g,""))+'">Qoʻngʻiroq</a>';
+  h+='</div></div>';
+  h+='<div class="sheet" style="margin-top:14px"><b>Yangi yozuv</b>'+
+  '<div class="grid2"><div><label for="k">Turi</label><select id="k"><option value="1">U menga qarz oldi</option><option value="-1">U qarzini toʻladi</option><option value="-2">Men undan qarz oldim</option><option value="2">Men qarzimni toʻladim</option></select></div>'+
+  '<div><label for="a">Summa (soʻm)</label><input id="a" type="number" inputmode="numeric" min="0"></div></div>'+
+  '<label for="nt">Izoh (ixtiyoriy)</label><input id="nt"><div class="actions"><button id="addTx">Qoʻshish</button></div><div class="lbl" id="err" style="color:var(--owe);margin-top:8px"></div></div>';
+  h+='<div class="sheet hist" style="margin-top:14px"><b>Tarix</b>';
+  p.tx.slice().reverse().forEach(function(t){
+    h+='<div><span>'+(t.note?esc(t.note):(t.amt>0?"Qarz berildi":"Qarz qaytdi"))+'<small>'+esc(t.date)+'</small></span><b class="'+(t.amt>0?"pos":"neg")+'">'+(t.amt>0?"+":"−")+fmt(t.amt)+'</b></div>';
+  });
+  h+='<div class="lbl" style="padding-top:8px">Yashil: menga qarz oshdi. Qizil: qarz kamaydi yoki men qarz oldim.</div></div>';
+  h+='<div class="actions">'+(S.confirmDel?'<span class="lbl" style="align-self:center">Hamma yozuvlar oʻchadi.</span><button class="danger" id="delYes">Ha, oʻchirish</button><button class="ghost" id="delNo">Bekor qilish</button>':'<button class="danger" id="del">Bu odamni oʻchirish</button>')+'</div>';
+  return h;
+}
+
+function render(){
+  var el=document.getElementById("app"),h=S.view==="add"?renderAdd():S.view==="detail"?renderDetail():renderList();
+  if(S.toast)h+='<div class="toast" role="status">'+esc(S.toast)+'</div>';
+  var hadQ=document.activeElement&&document.activeElement.id==="q";
+  el.innerHTML=h;bind();
+  if(hadQ){var q=document.getElementById("q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+}
+function $(id){return document.getElementById(id)}
+function on(id,fn){var e=$(id);if(e)e.addEventListener("click",fn)}
+function err(m){var e=$("err");if(e)e.textContent=m}
+
+function bind(){
+  on("add",function(){S.view="add";render()});
+  on("back",function(){S.view="list";S.confirmDel=false;render()});
+  document.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("click",function(){S.tab=b.dataset.tab;render()})});
+  document.querySelectorAll("[data-open]").forEach(function(b){b.addEventListener("click",function(){S.view="detail";S.id=b.dataset.open;render()})});
+  var q=$("q");if(q)q.addEventListener("input",function(){S.q=q.value;render()});
+  on("saveNew",function(){
+    var n=$("n").value.trim(),a=parseFloat($("a").value);
+    if(!n)return err("Ismni kiriting.");
+    if(!(a>0))return err("Summani 0 dan katta kiriting.");
+    var dir=parseInt($("dir").value,10),ex=S.people.find(function(p){return p.name.toLowerCase()===n.toLowerCase()});
+    var tx={id:uid(),amt:dir*a,date:$("d").value||today(),note:$("nt").value.trim()};
+    if(ex){ex.tx.push(tx);if($("ph").value.trim())ex.phone=$("ph").value.trim();S.id=ex.id}
+    else{var p={id:uid(),name:n,phone:$("ph").value.trim(),tx:[tx]};S.people.push(p);S.id=p.id}
+    save();S.view="detail";toast("Saqlandi");
+  });
+  on("addTx",function(){
+    var a=parseFloat($("a").value);
+    if(!(a>0))return err("Summani 0 dan katta kiriting.");
+    var k=parseInt($("k").value,10),p=get(S.id);
+    p.tx.push({id:uid(),amt:(k===1||k===-2)?(k===1?a:-a):(k===-1?-a:a),date:today(),note:$("nt").value.trim()});
+    save();toast("Qoʻshildi");
+  });
+  on("del",function(){S.confirmDel=true;render()});
+  on("delNo",function(){S.confirmDel=false;render()});
+  on("delYes",function(){S.people=S.people.filter(function(p){return p.id!==S.id});save();S.confirmDel=false;S.view="list";toast("Oʻchirildi")});
+}
+load();render();
+})();
+</script>
+</body>
+</html>
